@@ -7,10 +7,13 @@ export const CONFIG = {
   //    Firebase console → ⚙ Project settings → General → "Your apps" → SDK setup and configuration → Config.
   //    Copy the four values below from there.
   firebase: {
-    apiKey: "PASTE-YOUR-apiKey-HERE",
-    authDomain: "PASTE-YOUR-authDomain-HERE",
-    projectId: "PASTE-YOUR-projectId-HERE",
-    appId: "PASTE-YOUR-appId-HERE"
+      apiKey: "AIzaSyAT2yq0D1DNJIpcoskGZAbJ6CgiYCbYLzM",
+  authDomain: "isapa-50-voices-wall.firebaseapp.com",
+  projectId: "isapa-50-voices-wall",
+  storageBucket: "isapa-50-voices-wall.firebasestorage.app",
+  messagingSenderId: "1055088083504",
+  appId: "1:1055088083504:web:8e186cbf6d6874dee063f5",
+  measurementId: "G-W7EDE9PKFH"
   },
 
   // 2) Event dates, in Amman time (UTC+3).
