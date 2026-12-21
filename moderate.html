@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moderator · ISAPA 50 Voices wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Noto+Kufi+Arabic:wght@400..800&family=Noto+Sans:wght@400..800&display=swap">
+<style>
+  :root { --red:#EC3013; --ink:#201E1D; --paper:#F3F2F2; --grey:#605D5D;
+    --font:"Archivo","Noto Kufi Arabic","Noto Sans",system-ui,sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 16px; }
+  .top { background: var(--ink); color: var(--paper); padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .top b { font-weight: 900; font-stretch: 112%; font-size: 20px; }
+  .top .who { margin-left: auto; font-size: 14px; color: #C9C7C7; }
+  main { max-width: 900px; margin: 0 auto; padding: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stats div { background: #fff; padding: 12px; border-top: 6px solid var(--red); }
+  .stats b { display: block; font-size: 28px; font-weight: 900; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button, .btn { font: inherit; font-weight: 700; padding: 10px 14px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+  button.primary { background: var(--ink); color: var(--paper); }
+  button.danger { border-color: var(--red); color: var(--red); }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  input[type=search] { font: inherit; padding: 10px; border: 2px solid var(--ink); flex: 1 1 220px; }
+  label.chk { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #ddd; vertical-align: middle; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--grey); }
+  td.txt { font-size: 18px; font-weight: 700; }
+  td.n { font-variant-numeric: tabular-nums; }
+  tr.hidden td.txt { text-decoration: line-through; color: #999; }
+  tr.new td { animation: flash 2.5s ease; }
+  @keyframes flash { from { background: #ffe0da; } to { background: transparent; } }
+  .gate { background: #fff; padding: 24px; margin-top: 20px; }
+  .err { background: #fff; border-left: 8px solid var(--red); padding: 12px 14px; margin: 12px 0; display: none; }
+  .err.show { display: block; }
+  .small { color: var(--grey); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="top"><b>ISAPA</b><span>Moderator · What is ISAPA to you?</span><span class="who" id="who"></span></div>
+<main>
+  <div class="err" id="err" role="alert"></div>
+  <section class="gate" id="gate" hidden>
+    <h2>Sign in to moderate</h2>
+    <p>Use the Google account you wrote into <b>firestore.rules</b> as the moderator.</p>
+    <button class="primary" id="signin">Sign in with Google</button>
+  </section>
+
+  <section id="panel" hidden>
+    <div class="stats">
+      <div><b id="sTotal">0</b>answers</div>
+      <div><b id="sUnique">0</b>different phrases</div>
+      <div><b id="sHidden">0</b>hidden</div>
+    </div>
+    <div class="tools">
+      <a class="btn" href="wall.html" target="_blank" rel="noopener">Open the wall ↗</a>
+      <button id="csv">Download all answers (spreadsheet)</button>
+      <button id="png">Download a picture of the cloud</button>
+      <button class="danger" id="clear">Clear all answers…</button>
+      <button id="signout">Sign out</button>
+    </div>
+    <div class="tools">
+      <input type="search" id="filter" placeholder="Search answers…" aria-label="Search answers">
+      <label class="chk"><input type="checkbox" id="onlyHidden"> Show hidden only</label>
+    </div>
+    <p class="small">Newest first. <b>Hide</b> removes a phrase from the wall within seconds, for every person who wrote it. You can undo it with <b>Show</b>.</p>
+    <table>
+      <thead><tr><th>Answer</th><th>Count</th><th>Last sent</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+
+<script type="module">
+import { connectBackend, AnswerStore, escapeCsv, downloadBlob, isBlocked } from "./common.js";
+import { aggregate, renderCloudPNG } from "./cloud.js";
+
+const $ = (id) => document.getElementById(id);
+const err = (t) => { $("err").textContent = t; $("err").classList.add("show"); };
+const clearErr = () => $("err").classList.remove("show");
+
+const backend = await connectBackend();
+if (!backend) { err("Paste your Firebase settings into config.js first (see the setup guide). To try the demo, add ?demo to this page's address."); throw new Error("not configured"); }
+
+let store = null, warm = false;
+const seen = new Set();
+
+backend.onModerator((user) => {
+  $("who").textContent = user ? "Signed in: " + user.email : "";
+  $("gate").hidden = !!user; $("panel").hidden = !user;
+  if (user && !store) {
+    store = new AnswerStore(backend, "isapa-mod", {
+      onUpdate: (u) => { if (u.removed !== undefined) warm = true; draw(); },
+      onError: (e) => err("Connection problem: " + (e.message || e))
+    });
+    store.start();
+  }
+});
+$("signin").onclick = async () => { clearErr(); try { await backend.signInModerator(); } catch (e) { err("Sign-in failed: " + (e.code || e.message) + ". Check step 6 of the setup guide (Authorized domains)."); } };
+$("signout").onclick = () => backend.signOut();
+
+function phrasesAll() {
+  // all phrases including hidden ones
+  const m = new Map();
+  for (const a of store.answers.values()) {
+    let p = m.get(a.key);
+    if (!p) { p = { key: a.key, text: a.text, count: 0, last: 0 }; m.set(a.key, p); }
+    p.count++; if (a.ts > p.last) p.last = a.ts;
+  }
+  return [...m.values()].sort((a, b) => b.last - a.last);
+}
+
+let drawT;
+function draw() { clearTimeout(drawT); drawT = setTimeout(drawNow, 250); }
+function drawNow() {
+  const all = phrasesAll();
+  const q = $("filter").value.trim().toLowerCase();
+  const onlyHidden = $("onlyHidden").checked;
+  const hiddenCount = all.filter((p) => store.hidden.has(p.key) || isBlocked(p.key)).length;
+  $("sTotal").textContent = store.answers.size.toLocaleString("en");
+  $("sUnique").textContent = all.length.toLocaleString("en");
+  $("sHidden").textContent = hiddenCount.toLocaleString("en");
+  const tb = $("rows"); tb.innerHTML = "";
+  for (const p of all) {
+    const hid = store.hidden.has(p.key) || isBlocked(p.key);
+    if (onlyHidden && !hid) continue;
+    if (q && !p.text.toLowerCase().includes(q) && !p.key.includes(q)) continue;
+    const tr = document.createElement("tr");
+    if (hid) tr.className = "hidden";
+    if (warm && seen.size && !seen.has(p.key)) tr.classList.add("new");
+    const td1 = document.createElement("td"); td1.className = "txt"; td1.dir = "auto"; td1.textContent = p.text;
+    const td2 = document.createElement("td"); td2.className = "n"; td2.textContent = p.count;
+    const td3 = document.createElement("td"); td3.className = "small"; td3.textContent = new Date(p.last).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    const td4 = document.createElement("td");
+    if (isBlocked(p.key)) { td4.className = "small"; td4.textContent = "blocked word list"; }
+    else {
+      const b = document.createElement("button"); b.textContent = hid ? "Show" : "Hide";
+      b.onclick = async () => { clearErr(); b.disabled = true;
+        try { await backend.setHidden(p.key, !hid); }
+        catch (e) { err(e.code === "permission-denied" ? "This Google account is not the moderator account written in firestore.rules (step 5 of the guide)." : "Could not save: " + (e.message || e)); b.disabled = false; } };
+      td4.appendChild(b);
+    }
+    tr.append(td1, td2, td3, td4); tb.appendChild(tr);
+  }
+  all.forEach((p) => seen.add(p.key));
+}
+$("filter").oninput = draw; $("onlyHidden").onchange = draw;
+
+$("csv").onclick = () => {
+  const rows = [["time", "answer", "hidden"]];
+  [...store.answers.values()].sort((a, b) => a.ts - b.ts).forEach((a) =>
+    rows.push([new Date(a.ts).toISOString(), a.text, store.hidden.has(a.key) || isBlocked(a.key) ? "yes" : "no"]));
+  const csv = "\uFEFF" + rows.map((r) => r.map(escapeCsv).join(",")).join("\r\n");
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "ISAPA50-wall-answers.csv");
+};
+$("png").onclick = async () => {
+  const phrases = aggregate(store.answers, store.hidden);
+  const blob = await renderCloudPNG({ phrases, total: phrases.reduce((s, p) => s + p.count, 0) });
+  downloadBlob(blob, "ISAPA50-wall-cloud.png");
+};
+$("clear").onclick = async () => {
+  const typed = prompt("This deletes ALL answers for good (use it after your test day).\nDownload the spreadsheet first if you need it.\n\nType CLEAR to continue:");
+  if (typed !== "CLEAR") return;
+  clearErr();
+  try { await backend.clearAll((done, total) => { $("who").textContent = `Deleting ${done}/${total}…`; }); seen.clear(); $("who").textContent = "All answers cleared."; }
+  catch (e) { err(e.code === "permission-denied" ? "This Google account is not the moderator account written in firestore.rules." : "Could not clear: " + (e.message || e)); }
+};
+</script>
+</body>
+</html>

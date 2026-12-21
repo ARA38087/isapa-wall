@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EC3013">
+<title>What is ISAPA to you? · شو بتعنيلك ISAPA؟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Noto+Kufi+Arabic:wght@400..800&display=swap">
+<style>
+  :root { --red:#EC3013; --ink:#201E1D; --paper:#F3F2F2; --grey:#605D5D;
+    --font:"Archivo","Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 18px; line-height: 1.45; }
+  .top { background: var(--red); color: var(--paper); padding: 20px 20px 18px; display: flex; align-items: center; gap: 16px; }
+  .top img { width: 76px; height: 76px; display: block; }
+  .top .t1 { font-weight: 900; font-stretch: 112%; font-size: 26px; line-height: 1; }
+  .top .t2 { font-weight: 700; font-size: 15px; color: var(--ink); margin-top: 6px; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0; font-weight: 850; font-stretch: 105%; }
+  .ar { font-family: "Noto Kufi Arabic", var(--font); }
+  h1 + .ar { font-size: 24px; font-weight: 700; margin: 6px 0 22px; }
+  label { display: block; font-weight: 700; margin-bottom: 8px; }
+  label .ar { display: block; font-weight: 600; font-size: 16px; color: var(--grey); }
+  input { width: 100%; font: inherit; font-size: 22px; padding: 14px 14px; border: 3px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
+  input:focus { outline: 4px solid var(--red); outline-offset: 2px; }
+  .meta .ar { display: block; }
+  .two span { display: block; }
+  .two .ar { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--grey); margin: 8px 0 18px; }
+  button { width: 100%; font: inherit; font-size: 22px; font-weight: 800; padding: 16px; border: 0; background: var(--ink); color: var(--paper); cursor: pointer; border-radius: 0; }
+  button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
+  button[disabled] { opacity: .55; cursor: default; }
+  .secondary { background: transparent; color: var(--ink); border: 3px solid var(--ink); margin-top: 14px; }
+  .msg { margin-top: 18px; padding: 14px 16px; font-weight: 700; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--ink); color: var(--paper); }
+  .msg.warn { background: #fff; border-left: 8px solid var(--red); }
+  .msg .ar { display: block; font-weight: 600; margin-top: 4px; }
+  .mine { margin-top: 22px; font-size: 16px; }
+  .mine ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .mine li { background: #fff; border: 2px solid var(--ink); padding: 4px 10px; }
+  .test { background: #fff3cd; border-left: 8px solid #b88a00; padding: 10px 14px; font-size: 15px; margin-bottom: 18px; display: none; }
+  .privacy { margin-top: 28px; font-size: 14px; color: var(--grey); }
+  .privacy .ar { display: block; margin-top: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="logo-voiceprint.png" alt="ISAPA 50 Voices logo">
+  <div><div class="t1">ISAPA</div><div class="t2">1977—2027 · Amman</div></div>
+</div>
+<main>
+  <div class="test" id="test" role="note">Test mode: the event has not started yet. Answers sent now are test answers.</div>
+  <h1 id="q">What is ISAPA to you?</h1>
+  <p class="ar" lang="ar" dir="rtl">شو بتعنيلك ISAPA؟</p>
+
+  <form id="form" novalidate>
+    <label for="answer">Your answer (2–3 words)
+      <span class="ar" lang="ar" dir="rtl">جوابك (كلمتين أو ثلاث)</span>
+    </label>
+    <input id="answer" name="answer" type="text" dir="auto" autocomplete="off" enterkeyhint="send"
+           aria-describedby="rules left" maxlength="80">
+    <div class="meta">
+      <span id="rules">Any language · 3 words max<span class="ar" lang="ar" dir="rtl">أي لغة · مش أكثر من 3 كلمات</span></span>
+      <span id="counter" aria-hidden="true"></span>
+    </div>
+    <button id="send" class="two" type="submit" disabled><span>Send</span><span class="ar" lang="ar">ابعث</span></button>
+  </form>
+
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <button class="secondary two" id="again" type="button" hidden><span>Add another answer</span><span class="ar" lang="ar">ضيف جواب ثاني</span></button>
+  <p class="sr" id="left" aria-live="polite"></p>
+  <div class="mine" id="mine" hidden><strong>Your answers on the wall · <span class="ar" lang="ar">أجوبتك عالشاشة</span></strong><ul id="mineList"></ul></div>
+
+  <p class="privacy">Answers appear on the wall without names. Please don't write names or personal details.
+    <span class="ar" lang="ar" dir="rtl">الأجوبة بتطلع عالشاشة بدون أسماء. لو سمحت ما تكتب أسماء أو معلومات شخصية.</span></p>
+</main>
+
+<script type="module">
+import { CONFIG } from "./config.js";
+import { connectBackend, cleanAnswer, answerKey, wordCount, charCount, isBlocked, EVENT_START, EVENT_END } from "./common.js";
+
+const $ = (id) => document.getElementById(id);
+const input = $("answer"), send = $("send"), msg = $("msg"), again = $("again"), counter = $("counter");
+const MAX = CONFIG.answersPerPhone;
+
+const T = {
+  empty:   ["Please write something first.", "اكتب إشي أول."],
+  words:   [`Please use ${CONFIG.maxWords} words or fewer.`, `لو سمحت، ${CONFIG.maxWords} كلمات أو أقل.`],
+  chars:   [`Please keep it shorter (${CONFIG.maxCharacters} characters max).`, `لو سمحت اختصر (${CONFIG.maxCharacters} حرف كحد أقصى).`],
+  blocked: ["Please choose different words.", "لو سمحت اختار كلمات ثانية."],
+  sending: ["Sending… please keep this page open.", "عم نبعث… خلّي الصفحة مفتوحة."],
+  thanks:  ["Thank you! Look at the wall.", "يسلمو! طلّع عالشاشة."],
+  done:    [`Thank you! You've shared all ${MAX} answers. Look at the wall.`, `يسلمو! شاركت بكل أجوبتك (${MAX}). طلّع عالشاشة.`],
+  closed:  ["The wall is now closed. Thank you for taking part!", "الشاشة سكّرت. يسلمو على مشاركتك!"],
+  error:   ["Something went wrong. Please check your connection and try again.", "صار في مشكلة. تأكد من الإنترنت وجرّب كمان مرة."],
+  setup:   ["This wall is not set up yet.", "الشاشة لسا مش جاهزة."]
+};
+function show(kind, key, extra = "") {
+  const [en, ar] = T[key];
+  msg.className = "msg show " + kind;
+  msg.innerHTML = "";
+  const e = document.createElement("span"); e.textContent = en + extra;
+  const a = document.createElement("span"); a.className = "ar"; a.lang = "ar"; a.dir = "rtl"; a.textContent = ar;
+  msg.append(e, a);
+}
+function hideMsg() { msg.className = "msg"; }
+
+let backend, uid, used = [];
+const now = Date.now();
+if (now >= EVENT_END) { show("warn", "closed"); $("form").hidden = true; }
+else {
+  if (now < EVENT_START) $("test").style.display = "block";
+  try {
+    backend = await connectBackend();
+    if (!backend) { show("warn", "setup"); $("form").hidden = true; }
+    else {
+      uid = await backend.phoneUser();
+      used = await backend.mySlots(uid);
+      update();
+      input.focus({ preventScroll: true });
+    }
+  } catch (e) { console.warn(e); show("warn", "error"); }
+}
+
+function freeSlot() { const taken = new Set(used.map((u) => u.n)); for (let n = 1; n <= MAX; n++) if (!taken.has(n)) return n; return 0; }
+
+function update() {
+  const left = MAX - used.length;
+  $("mine").hidden = used.length === 0;
+  $("mineList").innerHTML = "";
+  used.forEach((u) => { const li = document.createElement("li"); li.dir = "auto"; li.textContent = u.text; $("mineList").appendChild(li); });
+  $("left").textContent = left > 0 ? `You can send ${left} more.` : "";
+  if (left <= 0) { $("form").hidden = true; again.hidden = true; show("ok", "done"); }
+  validate();
+}
+
+function validate() {
+  const t = cleanAnswer(input.value);
+  const n = charCount(t);
+  counter.textContent = n ? `${n}/${CONFIG.maxCharacters}` : "";
+  send.disabled = !t || !backend || used.length >= MAX;
+  return t;
+}
+input.addEventListener("input", () => { hideMsg(); validate(); });
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = validate();
+  const key = answerKey(text);
+  if (!text || !key) return show("warn", "empty");
+  if (wordCount(text) > CONFIG.maxWords) return show("warn", "words");
+  if (charCount(text) > CONFIG.maxCharacters) return show("warn", "chars");
+  if (isBlocked(key)) return show("warn", "blocked");
+  let n = freeSlot(); if (!n) return update();
+  send.disabled = true; input.disabled = true;
+  const slow = setTimeout(() => show("warn", "sending"), 6000);
+  try {
+    try { await backend.submit(uid, n, text, key); }
+    catch (err) {
+      if (err.code !== "permission-denied") throw err;
+      if (Date.now() >= EVENT_END) { clearTimeout(slow); show("warn", "closed"); $("form").hidden = true; return; }
+      used = await backend.mySlots(uid);          // maybe sent from another tab: try the next free slot
+      n = freeSlot(); if (!n) { clearTimeout(slow); return update(); }
+      await backend.submit(uid, n, text, key);
+    }
+    clearTimeout(slow);
+    used.push({ n, text });
+    input.value = "";
+    update();
+    if (used.length < MAX) { show("ok", "thanks"); $("form").hidden = true; again.hidden = false; again.focus(); }
+  } catch (err) {
+    clearTimeout(slow); console.warn(err);
+    show("warn", "error");
+  } finally { input.disabled = false; validate(); }
+});
+
+again.addEventListener("click", () => { hideMsg(); again.hidden = true; $("form").hidden = false; input.focus(); });
+</script>
+</body>
+</html>
